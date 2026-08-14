@@ -1,78 +1,64 @@
+export interface MerriamWebsterEntry {
+    shortdef?: string[];
+    et?: Array<[string, string]>;
+}
+
 interface APIEntity {
     value: string;
     exist: boolean;
 }
 
 export interface APIInterface {
-    definition: {
-        value: string;
-        exist: boolean;
-    };
-    etymology: {
-        value: string;
-        exist: boolean;
-    };
+    definition: APIEntity;
+    etymology: APIEntity;
 }
 
-export function handleAPIResult(data: any): APIInterface {
-    const wordInfo = data[0]
+export const LOADING_WORD_INFO: APIInterface = {
+    definition: { value: "Loading...", exist: false },
+    etymology: { value: "Loading...", exist: false },
+};
+
+export function handleAPIResult(data: unknown): APIInterface {
+    const wordInfo = Array.isArray(data) ? (data[0] as MerriamWebsterEntry | undefined) : undefined;
     return {
         definition: handleDefinition(wordInfo),
-        etymology: handleEtymology(wordInfo)
-    }
+        etymology: handleEtymology(wordInfo),
+    };
 }
 
-function handleDefinition(wordInfo: any): APIEntity {
-    if(!wordInfo) {
-        return {
-            value: 'Loading...',
-            exist: false
-        }
-    }
-    if(!wordInfo["shortdef"]) {
+function handleDefinition(wordInfo: MerriamWebsterEntry | undefined): APIEntity {
+    if (!wordInfo?.shortdef?.length) {
         return {
             value: "No definition available at the moment",
-            exist: false
-        }
+            exist: false,
+        };
     }
     return {
-        value: wordInfo["shortdef"].join(". Another definition is: "),
-        exist: true
-    }
+        value: wordInfo.shortdef.join(". Another definition is: "),
+        exist: true,
+    };
 }
 
-function handleEtymology(wordInfo: any): APIEntity {
-    if(!wordInfo) {
-        return {
-            value: 'Loading...',
-            exist: false
-        }
-    }
-    if(!wordInfo["et"]) {
+function handleEtymology(wordInfo: MerriamWebsterEntry | undefined): APIEntity {
+    if (!wordInfo?.et?.length) {
         return {
             value: "No etymology available at the moment",
-            exist: false
-        }
+            exist: false,
+        };
     }
-    const ets = wordInfo["et"]
-    let sen = ""
-    ets.forEach((et: any) => {
-        if (ets[1] == undefined || ets[1] == null) {
-            return {
-                value: "No etymology available at the moment",
-                exist: false
-            }
-        }
-        sen = sen + ets[1] + "in addition,"
-    })
-    if(sen == "") {
+    const sentence = wordInfo.et
+        .map((et) => et[1])
+        .filter((text): text is string => Boolean(text))
+        .join(". In addition, ");
+
+    if (!sentence) {
         return {
             value: "No etymology available at the moment",
-            exist: false
-        }
+            exist: false,
+        };
     }
     return {
-        value: sen,
-        exist: true
-    }
+        value: sentence,
+        exist: true,
+    };
 }
